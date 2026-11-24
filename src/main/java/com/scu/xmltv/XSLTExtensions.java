@@ -4,6 +4,8 @@ import java.io.StringReader;
 import java.io.StringWriter;
 import java.net.URLEncoder;
 import java.text.SimpleDateFormat;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.GregorianCalendar;
@@ -158,14 +160,14 @@ static Logger log = LoggerFactory.getLogger(XSLTExtensions.class);
 
    public static String currentDate(String format)
    {
-   Date d = new Date();
    String rs = "";
-   SimpleDateFormat sdf = new SimpleDateFormat();
+   
 
-      try
+   	  try
       {
-         sdf.applyPattern(format);
-         rs = sdf.format(d);
+   	     ZonedDateTime d = ZonedDateTime.now(XMLTVutils.outputZone);
+         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(format);
+         rs = formatter.format(d);
       }
       catch(Exception ex) {}
 
@@ -173,12 +175,26 @@ static Logger log = LoggerFactory.getLogger(XSLTExtensions.class);
 
    }
 
+   // Always returns the time for the output timezone defined in XMLTVutils.
    public static String formatDate(String xmltvdatetime, String format)
    {
-      return formatDate(XMLTVutils.getDateFromXmltv(xmltvdatetime), format);
+      return formatDate(XMLTVutils.getZDateFromXmltv(xmltvdatetime), format);
    }
 
+   public static String formatDate(ZonedDateTime date, String format)
+   {
+   String rs = "";
+      try
+      {
+    	  DateTimeFormatter formatter = DateTimeFormatter.ofPattern(format);
+    	  rs = date.format(formatter);
+      }
+      catch(Exception ex) {}
 
+      return rs;
+   }
+   
+   @Deprecated
    public static String formatDate(Date date, String format)
    {
    String rs = "";
@@ -194,101 +210,33 @@ static Logger log = LoggerFactory.getLogger(XSLTExtensions.class);
    }
 
 
-//   // This is for use by Java code, it is not really as an XSLTExtension
-//   public static Date getDateFromXmltv(String xmltvdatetime)
-//   {
-//      SimpleDateFormat sdf = new SimpleDateFormat();
-//      Date dt = null;
-//      try
-//      {
-//         sdf.applyPattern(getXMLTVDateFormat(xmltvdatetime));
-//         dt = sdf.parse(xmltvdatetime);
-//      }
-//      catch(Exception ex) {}
-//
-//      return dt;
-//   }
-
    public static String getTime(String xmltvdatetime)
    {
-   String rs = "";
-   SimpleDateFormat sdf = new SimpleDateFormat();
-   Date dt = null;
-      try
-      {
-         // "20060726101500 +0200"
-         // The +0200 indicates that the time is 2 hours ahead of GMT, not that is should be adjusted to 2 hours ahead!!
-         sdf.applyPattern(getXMLTVDateFormat(xmltvdatetime));
-         dt = sdf.parse(xmltvdatetime);
-         sdf.applyPattern("HH:mm");
-         rs = sdf.format(dt);
-      }
-      catch(Exception ex) {}
-
-      return rs;
-
+      return formatDate(xmltvdatetime, "HH:mm");
    }
 
    public static String getLongDate(String xmltvdatetime)
    {
-   String rs = "";
-   SimpleDateFormat sdf = new SimpleDateFormat();
-   Date dt = null;
-   String fullpattern = getXMLTVDateFormat(xmltvdatetime);
-      try
-      {
-         // "20060726101500 +0200"
-         // The +0200 indicates that the time is 2 hours ahead of GMT, not that is should be adjusted to 2 hours ahead!!
-         // SimpleDateFormat is too stupid to ignore missing elements when the input date is shorter than
-         // the pattern!!!
-         sdf.applyPattern(fullpattern);
-         dt = sdf.parse(xmltvdatetime);
-         sdf.applyPattern("EEE, d MMM yyyy");
-         rs = sdf.format(dt);
-      }
-      catch(Exception ex)
-      {
-         ex.printStackTrace();
-      }
-
-      return rs;
-
+	   return formatDate(xmltvdatetime, "EEE, d MMM yyyy");
    }
 
    public static String getShortDate(String xmltvdatetime)
    {
-   String rs = "";
-   SimpleDateFormat sdf = new SimpleDateFormat();
-   Date dt = null;
-      try
-      {
-         // "20060726101500 +0200"
-         // The +0200 indicates that the time is 2 hours ahead of GMT, not that is should be adjusted to 2 hours ahead!!
-         sdf.applyPattern(getXMLTVDateFormat(xmltvdatetime));
-         dt = sdf.parse(xmltvdatetime);
-         sdf.applyPattern("dd/MM/yyyy");
-         rs = sdf.format(dt);
-      }
-      catch(Exception ex) {}
-
-      return rs;
-
+	   return formatDate(xmltvdatetime, "dd/MM/yyyy");
    }
 
    public static String getUnixDate(String xmltvdatetime)
    {
    String rs = "";
-   SimpleDateFormat sdf = new SimpleDateFormat();
-   Date dt = null;
+
+   ZonedDateTime dt = XMLTVutils.getZDateFromXmltv(xmltvdatetime);
       try
       {
-         sdf.applyPattern(getXMLTVDateFormat(xmltvdatetime));
-         dt = sdf.parse(xmltvdatetime);
          // A Date is the number of seconds since the 'epoch' with no timezone offsets applied, ie. UTC/GMT.
          // This is the Unix way of representing a datetime. Will use this to try and avoid timezone
          // issues when setting programmes from a device using a different timezone to the set-top box, eg.
          // when using iPhone in UK and STB in Be.
-         rs = "" + dt.getTime();
+         rs = "" + dt.toInstant().toEpochMilli();
       }
       catch(Exception ex) {}
 
@@ -422,18 +370,14 @@ static Logger log = LoggerFactory.getLogger(XSLTExtensions.class);
     */
    public static String addToDate(String xmltvdate, String field, int ivalue)
    {
-   Date dt = null;
+   ZonedDateTime dt = null;
    String stmp = null;
-   SimpleDateFormat sdf = new SimpleDateFormat();
-   GregorianCalendar cal = new GregorianCalendar();
+   GregorianCalendar cal;
    int fieldcode = -1;
-   //int ivalue = 0;
       try
       {
-         stmp = getXMLTVDateFormat(xmltvdate);
-         sdf.applyPattern(stmp);
-         dt = sdf.parse(xmltvdate);
-         cal.setTime(dt);
+         dt = XMLTVutils.getZDateFromXmltv(xmltvdate);
+         cal = GregorianCalendar.from(dt);
 
          // No easy way to map field from XSL into Calendar field code (could
          // have used a Map but this is just as good!
@@ -448,11 +392,8 @@ static Logger log = LoggerFactory.getLogger(XSLTExtensions.class);
          else if("MINUTE".compareToIgnoreCase(field) == 0)
             fieldcode = Calendar.MINUTE;
 
-         //ivalue = Integer.parseInt(value);
-
          cal.add(fieldcode, ivalue);
-         sdf.applyPattern("yyyyMMddHHmm");
-         stmp = sdf.format(cal.getTime());
+         stmp = formatDate(cal.toZonedDateTime(), "yyyyMMddHHmm Z");
       }
       catch(Exception ex)
       {

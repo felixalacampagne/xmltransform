@@ -98,8 +98,7 @@ public static ZoneId xmltvTimeZone = ZoneId.of("Europe/Brussels");
 	public static String getXmltvFromZDate(ZonedDateTime zdt)
 	{
 		DateTimeFormatter format = getXMLTVDateFormatter("");
-      String xmltv = format.format(zdt);
-      return xmltv;
+      return format.format(zdt);
 	}
 
 	public static ZonedDateTime getQuantizedDate(ZonedDateTime zdt, int quantum, int direction)

@@ -61,7 +61,7 @@ class XMLTVutilsTest
 		
 		xmltvdt = XMLTVutils.getXmltvFromZDate(zdt1);
 		System.out.println("2 5mins adjusted down XMLTV: " + xmltvdt);
-		assertEquals("20230327093000 +0200", xmltvdt.toString());
+		assertEquals("20230327093000 +0200", xmltvdt);
       		
 		off = 0;
 		zdt1 = zdt2.plusMinutes(off);

@@ -28,7 +28,7 @@ class XMLTVSourceCombinerTest
 
       StringWriter strwrite = new StringWriter();
       srccmb.writeUpdatedXMLTV(strwrite);
-      log.info("testCombineSource: result:\n{}", strwrite.toString());
+      log.info("testCombineSource: result:\n{}", strwrite);
    }
 
    @Test
@@ -45,7 +45,7 @@ class XMLTVSourceCombinerTest
 
       StringWriter strwrite = new StringWriter();
       srccmb.writeUpdatedXMLTV(strwrite);
-      log.info("testCombineSource: result:\n{}", strwrite.toString());
+      log.info("testCombineSource: result:\n{}", strwrite);
    }
 
    @Test
@@ -62,6 +62,6 @@ class XMLTVSourceCombinerTest
 
       StringWriter strwrite = new StringWriter();
       srccmb.writeUpdatedXMLTV(strwrite);
-      log.info("testFilter: result:\n{}", strwrite.toString());
+      log.info("testFilter: result:\n{}", strwrite);
    }
 }

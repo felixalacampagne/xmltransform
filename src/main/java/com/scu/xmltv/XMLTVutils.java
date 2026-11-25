@@ -1,30 +1,26 @@
 package com.scu.xmltv;
 
-import java.text.SimpleDateFormat;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-
-import javax.xml.transform.TransformerException;
-
+import com.scu.utils.NodeUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
-import com.scu.utils.NodeUtils;
+import javax.xml.transform.TransformerException;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 public class XMLTVutils
 {
-private static Logger log = LoggerFactory.getLogger(XMLTVutils.class);
+private static final Logger log = LoggerFactory.getLogger(XMLTVutils.class);
 
 // This is intended to match something like:
 // Short episode title: rest of description bla bla bla blab alblalbladelbllblblba
@@ -102,8 +98,8 @@ public static ZoneId xmltvTimeZone = ZoneId.of("Europe/Brussels");
 	public static String getXmltvFromZDate(ZonedDateTime zdt)
 	{
 		DateTimeFormatter format = getXMLTVDateFormatter("");
-		String xmltv = format.format(zdt);
-		return xmltv;
+      String xmltv = format.format(zdt);
+      return xmltv;
 	}
 
 	public static ZonedDateTime getQuantizedDate(ZonedDateTime zdt, int quantum, int direction)
@@ -190,7 +186,9 @@ String rs = "";
       DateTimeFormatter formatter = DateTimeFormatter.ofPattern(format);
       rs = date.format(formatter);
    }
-   catch(Exception ex) {}
+   catch(Exception ex) {
+		// no operation required
+	}
 
    return rs;
 }

@@ -36,49 +36,23 @@ private static Logger log = LoggerFactory.getLogger(XMLTVutils.class);
 // (yes there will be exceptions but long texts are not displayed well in the media player UI)
 // Could also only look for a subtitle if there is epnum info.
 private static final Pattern subtitPattern = Pattern.compile("^(?:\\.\\.\\.\\S.*?: )?([\\w ]*?): ");
-public static ZoneId outputZone = ZoneId.of("Europe/Brussels");
-public static ZoneId defaultInputZone = ZoneId.of("UTC");
-   /**
-    * SimpleDateFormat is too stupid to realise that not all of a date has been passed in,
-    * ie 20060728 instead of 20060728000000 +0000.
-    * So this method adjusts the pattern to fit the number of fields which have been supplied.
-    * The string must contain an integral number of fields or an exception will still result
-    * @param xmltvdatetime
-    * @return
-    */
-   @Deprecated
-   public static String getXMLTVDateFormat(String xmltvdatetime)
-   {
-   String pattern="";
 
-      switch(xmltvdatetime.length())
+/*
+ The timezone to use for dates in XMLTV. Output dates will be for this timezone, eg.
+ an input time in the source XMLTV might be the 21:00 UK time, but the output
+ will be 22:00 Brussels time.
+ Dates with no zone will be assumed to be in this timezone.
+ This timezone overrides the default system timezone, which is UTC by default in
+ docker containers.
+ */
+public static ZoneId xmltvTimeZone = ZoneId.of("Europe/Brussels");
+
+   public static void setXmltvTimeZone(ZoneId xmltvTimeZone)
+   {
+      if (xmltvTimeZone != null)
       {
-      case 4:
-         pattern = "yyyy";
-         break;
-      case 6:
-         pattern = "yyyyMM";
-         break;
-      case 8:
-         pattern = "yyyyMMdd";
-         break;
-      case 10:
-         pattern = "yyyyMMddHH";
-         break;
-      case 12:
-         pattern = "yyyyMMddHHmm";
-         break;
-      case 14:
-         pattern = "yyyyMMddHHmmss";
-         break;
-      case 18:  // Be version uses "200704071755 +0200"
-         pattern = "yyyyMMddHHmm Z";
-         break;
-      default:
-         pattern = "yyyyMMddHHmmss Z";
-         break;
+         XMLTVutils.xmltvTimeZone = xmltvTimeZone;
       }
-      return pattern;
    }
 
    public static DateTimeFormatter getXMLTVDateFormatter(String xmltvdatetime)
@@ -88,22 +62,22 @@ public static ZoneId defaultInputZone = ZoneId.of("UTC");
       switch(xmltvdatetime.length())
       {
       case 4:
-         pattern = DateTimeFormatter.ofPattern("yyyy").withZone(defaultInputZone);
+         pattern = DateTimeFormatter.ofPattern("yyyy").withZone(xmltvTimeZone);
          break;
       case 6:
-         pattern = DateTimeFormatter.ofPattern("yyyyMM").withZone(defaultInputZone);
+         pattern = DateTimeFormatter.ofPattern("yyyyMM").withZone(xmltvTimeZone);
          break;
       case 8:
-         pattern = DateTimeFormatter.ofPattern("yyyyMMdd").withZone(defaultInputZone);
+         pattern = DateTimeFormatter.ofPattern("yyyyMMdd").withZone(xmltvTimeZone);
          break;
       case 10:
-         pattern = DateTimeFormatter.ofPattern("yyyyMMddHH").withZone(defaultInputZone);
+         pattern = DateTimeFormatter.ofPattern("yyyyMMddHH").withZone(xmltvTimeZone);
          break;
       case 12:
-         pattern = DateTimeFormatter.ofPattern("yyyyMMddHHmm").withZone(defaultInputZone);
+         pattern = DateTimeFormatter.ofPattern("yyyyMMddHHmm").withZone(xmltvTimeZone);
          break;
       case 14:
-         pattern = DateTimeFormatter.ofPattern("yyyyMMddHHmmss").withZone(defaultInputZone);
+         pattern = DateTimeFormatter.ofPattern("yyyyMMddHHmmss").withZone(xmltvTimeZone);
          break;
       case 18:  // Be version uses "200704071755 +0200"
          pattern = DateTimeFormatter.ofPattern("yyyyMMddHHmm Z");
@@ -114,30 +88,14 @@ public static ZoneId defaultInputZone = ZoneId.of("UTC");
       }
       return pattern;
    }
-   
-   @Deprecated
-   public static Date getDateFromXmltv(String xmltvdatetime)
-   {
-      SimpleDateFormat sdf = new SimpleDateFormat();
-      Date dt = null;
-      try
-      {
-         sdf.applyPattern(getXMLTVDateFormat(xmltvdatetime));
-         dt = sdf.parse(xmltvdatetime);
-      }
-      catch(Exception ex) {}
 
-      return dt;
-   }
-
-
-    // Always returns the date with timezone default
-	public static ZonedDateTime getZDateFromXmltv(String xmltvdatetime)
+   // Always returns the date with XMLTV timezone
+   public static ZonedDateTime getZDateFromXmltv(String xmltvdatetime)
 	{
 		ZonedDateTime zdt;
 		DateTimeFormatter format = getXMLTVDateFormatter(xmltvdatetime);
 		zdt = ZonedDateTime.parse(xmltvdatetime, format);
-		zdt = zdt.withZoneSameInstant(XMLTVutils.outputZone);
+		zdt = zdt.withZoneSameInstant(XMLTVutils.xmltvTimeZone);
 		return zdt;
 	}
 
@@ -224,4 +182,16 @@ public static ZoneId defaultInputZone = ZoneId.of("UTC");
 	}
 
 
+public static String formatDate(ZonedDateTime date, String format)
+{
+String rs = "";
+   try
+   {
+      DateTimeFormatter formatter = DateTimeFormatter.ofPattern(format);
+      rs = date.format(formatter);
+   }
+   catch(Exception ex) {}
+
+   return rs;
+}
 }

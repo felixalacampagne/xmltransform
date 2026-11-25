@@ -4,6 +4,7 @@ import java.io.StringReader;
 import java.io.StringWriter;
 import java.net.URLEncoder;
 import java.text.SimpleDateFormat;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Calendar;
@@ -34,8 +35,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.scu.utils.FileTools;
 import com.scu.utils.NodeUtils;
 
-import static com.scu.xmltv.XMLTVutils.getXMLTVDateFormat;
-
 public class XSLTExtensions
 {
 	// All methods are static so fields also need to be static
@@ -56,9 +55,6 @@ static Logger log = LoggerFactory.getLogger(XSLTExtensions.class);
     *
     * The favorites will probably be need to supplied to the stylesheet as a
     * parameter to keep the entry of favorites simple. Still need
-    * @param value
-    * @param favs
-    * @return
     */
    public static boolean isMatch(String value, NodeList regexps)
    {
@@ -163,9 +159,9 @@ static Logger log = LoggerFactory.getLogger(XSLTExtensions.class);
    String rs = "";
    
 
-   	  try
+      try
       {
-   	     ZonedDateTime d = ZonedDateTime.now(XMLTVutils.outputZone);
+   	   ZonedDateTime d = ZonedDateTime.now(XMLTVutils.xmltvTimeZone);
          DateTimeFormatter formatter = DateTimeFormatter.ofPattern(format);
          rs = formatter.format(d);
       }
@@ -178,37 +174,8 @@ static Logger log = LoggerFactory.getLogger(XSLTExtensions.class);
    // Always returns the time for the output timezone defined in XMLTVutils.
    public static String formatDate(String xmltvdatetime, String format)
    {
-      return formatDate(XMLTVutils.getZDateFromXmltv(xmltvdatetime), format);
+      return XMLTVutils.formatDate(XMLTVutils.getZDateFromXmltv(xmltvdatetime), format);
    }
-
-   public static String formatDate(ZonedDateTime date, String format)
-   {
-   String rs = "";
-      try
-      {
-    	  DateTimeFormatter formatter = DateTimeFormatter.ofPattern(format);
-    	  rs = date.format(formatter);
-      }
-      catch(Exception ex) {}
-
-      return rs;
-   }
-   
-   @Deprecated
-   public static String formatDate(Date date, String format)
-   {
-   String rs = "";
-   SimpleDateFormat sdf = new SimpleDateFormat();
-      try
-      {
-         sdf.applyPattern(format);
-         rs = sdf.format(date);
-      }
-      catch(Exception ex) {}
-
-      return rs;
-   }
-
 
    public static String getTime(String xmltvdatetime)
    {
@@ -393,7 +360,7 @@ static Logger log = LoggerFactory.getLogger(XSLTExtensions.class);
             fieldcode = Calendar.MINUTE;
 
          cal.add(fieldcode, ivalue);
-         stmp = formatDate(cal.toZonedDateTime(), "yyyyMMddHHmm Z");
+         stmp = XMLTVutils.formatDate(cal.toZonedDateTime(), "yyyyMMddHHmm Z");
       }
       catch(Exception ex)
       {
@@ -780,6 +747,23 @@ static Logger log = LoggerFactory.getLogger(XSLTExtensions.class);
       return result.toString();
    }
 
-
+   /**
+    * Allows the timezone used for output to be set from within the XSLT,
+    * in theory since I have not used it.
+    *
+    * The timezonestring should be like 'Europe/Brussels'
+    */
+   public static void setTimezone(String timezonestring)
+      {
+         try
+         {
+            ZoneId zi = ZoneId.of(timezonestring);
+            XMLTVutils.setXmltvTimeZone(zi);
+         }
+         catch (Exception e)
+         {
+            log.info("Failed to set timezone to {}", timezonestring, e);
+         }
+      }
 
 }

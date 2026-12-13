@@ -152,7 +152,8 @@
    <dependency>
       <groupId>xalan</groupId>
       <artifactId>xalan</artifactId>
-      <version>2.7.3</version>
+      <!-- WARNING!!!! Do NOT change to 2.7.3 as org.apache.xml.serializer.SerializationHandler is missing! -->
+      <version>2.7.2</version>
       <!-- xalan -> serializer -> xml-apis
       xml-apis contains org.w3c.dom packages which are now included in Java 17 java.xml.
       eclipse fails if package is defined in more than one Jar with no way to disable the check.

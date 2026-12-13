@@ -149,23 +149,17 @@
    </plugins>
 </build>
 <dependencies>
+   <!-- Source: https://mvnrepository.com/artifact/xalan/xalan -->
    <dependency>
       <groupId>xalan</groupId>
       <artifactId>xalan</artifactId>
-      <!-- WARNING!!!!!! Do NOT change to 2.7.3 as org.apache.xml.serializer.SerializationHandler is missing! -->
-      <version>2.7.2</version>
-      <!-- xalan -> serializer -> xml-apis
-      xml-apis contains org.w3c.dom packages which are now included in Java 17 java.xml.
-      eclipse fails if package is defined in more than one Jar with no way to disable the check.
-      eventually stumbled on the 'exclusions' option which stops xml-apis being
-      referenced by maven which means eclipse is happy.
-      -->
-      <exclusions>
-         <exclusion>
-            <groupId>xml-apis</groupId>
-            <artifactId>xml-apis</artifactId>
-         </exclusion>
-      </exclusions>
+      <version>2.7.3</version>
+   </dependency>
+   <!-- Source: https://mvnrepository.com/artifact/xalan/serializer -->
+   <dependency>
+      <groupId>xalan</groupId>
+      <artifactId>serializer</artifactId>
+      <version>2.7.3</version>
    </dependency>
    <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>

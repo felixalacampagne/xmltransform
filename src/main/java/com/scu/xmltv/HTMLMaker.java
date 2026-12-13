@@ -13,7 +13,7 @@ import com.scu.utils.XMLTransform;
 
 public class HTMLMaker
 {
-	private Logger log = LoggerFactory.getLogger(this.getClass());
+	private final Logger log = LoggerFactory.getLogger(this.getClass());
    public final static String ARG_XMLFILE = "-xml";
    public final static String ARG_XSLTFILE = "-xsl";
    public final static String ARG_OUTDIR = "-out";
@@ -22,6 +22,7 @@ public class HTMLMaker
 
    private String mFavListFile = null;
 
+   @SuppressWarnings("unused")
    public String getFavListFile()
    {
       return mFavListFile;
@@ -47,15 +48,6 @@ public class HTMLMaker
       String inifile = null;
       String[] keys = null;
 
-      // Default format for Java logging truly sucks
-      String logfmt = System.getProperty("java.util.logging.SimpleFormatter.format");
-      if (logfmt == null)
-      {
-         // NB Seems %4 is the method name!!
-         //System.setProperty("java.util.logging.SimpleFormatter.format", "%1$tY%1$tm%1$td %1$tH%1$tM%1$tS %4$-6s %2$s %5$s%6$s%n");
-      	//System.setProperty("java.util.logging.SimpleFormatter.format", "%1$tY%1$tm%1$td %1$tH%1$tM%1$tS %4$-6s source[%2$s] %5$s%6$s%n");
-         
-      }
       Logger log = LoggerFactory.getLogger(HTMLMaker.class.getName());
       log.info("main: HTMLMaker starting - buildinfo: {}", BuildInfo.getAppTitle());
 
@@ -76,7 +68,7 @@ public class HTMLMaker
          }
          catch (Exception e)
          {
-            e.printStackTrace();
+            log.error("main: an exception occurred:", e);
          }
          log.info("main: combine ending");
          System.exit(0);

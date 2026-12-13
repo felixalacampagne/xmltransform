@@ -29,9 +29,9 @@ String uid = "";
       super(episodenum, subtitle);
 
       NodeUtils nu = NodeUtils.getNodeUtils();
-      Date date = XMLTVutils.getDateFromXmltv(start);
+
       cleanshow = nu.sanitizeTitle(show);
-      showDate = XSLTExtensions.formatDate(date, "yy-MM-dd");
+      showDate = XSLTExtensions.formatDate(start, "yy-MM-dd");
       eventName = cleanshow;
 
       // Decided that anything that is missing an episode title and episode number will
@@ -68,7 +68,6 @@ String uid = "";
       }
       else if(film)
       {
-        // eventName = String.format("Film %s 1x%s %s", showDate, getFilmNumber(date), cleanshow);
          eventName = String.format("%s %s 1x99 Episode 99", cleanshow, showDate);
       }
       uid = nu.calcDigest(eventName);
@@ -94,12 +93,4 @@ String uid = "";
       return uid;
    }
 
-   private String getFilmNumber(Date date)
-   {
-      LocalDate filmdate = date.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
-
-      LocalDate refdate = LocalDate.of(2022,06,10);
-      long diff = ChronoUnit.DAYS.between(refdate, filmdate) % 10000;
-      return String.format("%04d", diff);
-   }
 }

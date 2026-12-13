@@ -9,6 +9,20 @@ import org.junit.jupiter.api.Test;
 
 class XMLTVutilsTest
 {
+	@Test
+	void testTZgetZDateFromXmltv()
+	{
+		ZonedDateTime zdt;
+		ZonedDateTime zdte;
+		String xmltvdt;
+		
+		xmltvdt = "20270610210000 +0100";
+		zdt = XMLTVutils.getZDateFromXmltv(xmltvdt);
+		System.out.println("XMLTV:" + xmltvdt + " ZDT:" + XMLTVutils.getXmltvFromZDate(zdt));	
+		
+		zdte = zdt.withZoneSameInstant(XMLTVutils.xmltvTimeZone);
+		System.out.println("XMLTV: " + xmltvdt + " ZDT: " + XMLTVutils.getXmltvFromZDate(zdt) + " ZDT-E: " + XMLTVutils.getXmltvFromZDate(zdte));	
+	}
 
 	@Test
 	void testgetZDateFromXmltv()
@@ -47,7 +61,7 @@ class XMLTVutilsTest
 		
 		xmltvdt = XMLTVutils.getXmltvFromZDate(zdt1);
 		System.out.println("2 5mins adjusted down XMLTV: " + xmltvdt);
-		assertEquals("20230327093000 +0200", xmltvdt.toString());
+		assertEquals("20230327093000 +0200", xmltvdt);
       		
 		off = 0;
 		zdt1 = zdt2.plusMinutes(off);

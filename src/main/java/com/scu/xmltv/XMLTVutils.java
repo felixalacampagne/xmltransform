@@ -1,136 +1,104 @@
 package com.scu.xmltv;
 
-import java.text.SimpleDateFormat;
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-
-import javax.xml.transform.TransformerException;
-
+import com.scu.utils.NodeUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
-import com.scu.utils.NodeUtils;
+import javax.xml.transform.TransformerException;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 public class XMLTVutils
 {
-private static Logger log = LoggerFactory.getLogger(XMLTVutils.class);
+private static final Logger log = LoggerFactory.getLogger(XMLTVutils.class);
 
 // This is intended to match something like:
 // Short episode title: rest of description bla bla bla blab alblalbladelbllblblba
-// Of course, as soon as I implemented this there were a rash of descriptions which caused a problem.
-//  - continuation of the show title, usually preceeded by three dots and terminated with a :.
-//    This is what the first )non-capturing) group is trying to avoid.
-//  - random use of : in the description. No way to avoid this except by limiting the title length
-//  - punctuation in the title, hyphens, commas, single-quote or apostrophe are likely. Sentence terminators are tricky as they could result 
-//    in random, mid-description : being picked up, but exclamations and question marks are likely
-//
-// NB. \S matches all punctuation.
-//     - must be escaped in a character class, also ^ ] \ , but not ?
-private static final Pattern subtitPattern = Pattern.compile("^(?:\\.\\.\\.\\S.*?: )?([\\w \\-!?']*?): ");
+// Of course, as soon as I implemented this there were a rash of descriptions like:
+// Pure description with no subtitle. Somewhere, over the rainbow; they decided to plant a : just for the hell of it.bla bla bla blab alblalbladelbl
+// which results in ridiculously long episode sub-titles. No simple way to avoid this.
+// It seems that \S matches all punctuation so try to ignore ":" which come after other punctuation.
+// Might need to limit the number of characters before the ':' since sub-titles are usually quite short
+// (yes there will be exceptions but long texts are not displayed well in the media player UI)
+// Could also only look for a subtitle if there is epnum info.
+private static final Pattern subtitPattern = Pattern.compile("^(?:\\.\\.\\.\\S.*?: )?([\\w ]*?): ");
 
-   /**
-    * SimpleDateFormat is too stupid to realise that not all of a date has been passed in,
-    * ie 20060728 instead of 20060728000000 +0000.
-    * So this method adjusts the pattern to fit the number of fields which have been supplied.
-    * The string must contain an integral number of fields or an exception will still result
-    * @param xmltvdatetime
-    * @return
-    */
-   public static String getXMLTVDateFormat(String xmltvdatetime)
+/*
+ The timezone to use for dates in XMLTV. Output dates will be for this timezone, eg.
+ an input time in the source XMLTV might be the 21:00 UK time, but the output
+ will be 22:00 Brussels time.
+ Dates with no zone will be assumed to be in this timezone.
+ This timezone overrides the default system timezone, which is UTC by default in
+ docker containers.
+ */
+public static ZoneId xmltvTimeZone = ZoneId.of("Europe/Brussels");
+
+   public static void setXmltvTimeZone(ZoneId xmltvTimeZone)
    {
-   String pattern="";
+      if (xmltvTimeZone != null)
+      {
+         XMLTVutils.xmltvTimeZone = xmltvTimeZone;
+      }
+   }
+
+   public static DateTimeFormatter getXMLTVDateFormatter(String xmltvdatetime)
+   {
+   DateTimeFormatter pattern;
 
       switch(xmltvdatetime.length())
       {
       case 4:
-         pattern = "yyyy";
+         pattern = DateTimeFormatter.ofPattern("yyyy").withZone(xmltvTimeZone);
          break;
       case 6:
-         pattern = "yyyyMM";
+         pattern = DateTimeFormatter.ofPattern("yyyyMM").withZone(xmltvTimeZone);
          break;
       case 8:
-         pattern = "yyyyMMdd";
+         pattern = DateTimeFormatter.ofPattern("yyyyMMdd").withZone(xmltvTimeZone);
          break;
       case 10:
-         pattern = "yyyyMMddHH";
+         pattern = DateTimeFormatter.ofPattern("yyyyMMddHH").withZone(xmltvTimeZone);
          break;
       case 12:
-         pattern = "yyyyMMddHHmm";
+         pattern = DateTimeFormatter.ofPattern("yyyyMMddHHmm").withZone(xmltvTimeZone);
          break;
       case 14:
-         pattern = "yyyyMMddHHmmss";
+         pattern = DateTimeFormatter.ofPattern("yyyyMMddHHmmss").withZone(xmltvTimeZone);
          break;
       case 18:  // Be version uses "200704071755 +0200"
-         pattern = "yyyyMMddHHmm Z";
+         pattern = DateTimeFormatter.ofPattern("yyyyMMddHHmm Z");
          break;
       default:
-         pattern = "yyyyMMddHHmmss Z";
+         pattern = DateTimeFormatter.ofPattern("yyyyMMddHHmmss Z");
          break;
       }
       return pattern;
    }
 
-   public static Date getDateFromXmltv(String xmltvdatetime)
-   {
-      SimpleDateFormat sdf = new SimpleDateFormat();
-      Date dt = null;
-      try
-      {
-         sdf.applyPattern(getXMLTVDateFormat(xmltvdatetime));
-         dt = sdf.parse(xmltvdatetime);
-      }
-      catch(Exception ex) {}
-
-      return dt;
-   }
-
-
-//   private static final DateTimeFormatter[] FORMATS = new DateTimeFormatter[] {
-//         DateTimeFormatter.ofPattern("yyyyMMddHHmmss Z"),
-//         DateTimeFormatter.ofPattern("yyyyMMddHHmmss").withZone(ZoneId.of("UTC")),
-//         DateTimeFormatter.ofPattern("yyyyMMddHHmm"),
-//         DateTimeFormatter.ofPattern("yyyyMMddHH"),
-//         DateTimeFormatter.ofPattern("yyyyMMdd") };
-//   public static ZonedDateTime XMLTVToZonedDateTime(String text) {
-//      for (DateTimeFormatter dtf : FORMATS) {
-//         try {
-//            return ZonedDateTime.parse(text, dtf);
-//         } catch (DateTimeParseException e) {
-//            // no-op
-//         }
-//      }
-//      throw new IllegalArgumentException("Unparseable: " + text);
-//   }
-
-
-	public static ZonedDateTime getZDateFromXmltv(String xmltvdatetime)
+   // Always returns the date with XMLTV timezone
+   public static ZonedDateTime getZDateFromXmltv(String xmltvdatetime)
 	{
 		ZonedDateTime zdt;
-		DateTimeFormatter format = DateTimeFormatter.ofPattern(getXMLTVDateFormat(xmltvdatetime));
-
-		// The default timezone for values without a timezone should be UTC. Need to figure out
-		// how to do that, eg. does setting the withZone to UTC override a timezone in the pattern
-		// DateTimeFormatter.ofPattern("yyyyMMddHHmmss").withZone(ZoneId.of("UTC")).
-		// See above XMLTVToZonedDateTime for an alternative solution....
+		DateTimeFormatter format = getXMLTVDateFormatter(xmltvdatetime);
 		zdt = ZonedDateTime.parse(xmltvdatetime, format);
+		zdt = zdt.withZoneSameInstant(XMLTVutils.xmltvTimeZone);
 		return zdt;
 	}
 
 	public static String getXmltvFromZDate(ZonedDateTime zdt)
 	{
-		DateTimeFormatter format = DateTimeFormatter.ofPattern(getXMLTVDateFormat(""));
-		String xmltv = format.format(zdt);
-		return xmltv;
+		DateTimeFormatter format = getXMLTVDateFormatter("");
+      return format.format(zdt);
 	}
 
 	public static ZonedDateTime getQuantizedDate(ZonedDateTime zdt, int quantum, int direction)
@@ -209,4 +177,18 @@ private static final Pattern subtitPattern = Pattern.compile("^(?:\\.\\.\\.\\S.*
 	}
 
 
+public static String formatDate(ZonedDateTime date, String format)
+{
+String rs = "";
+   try
+   {
+      DateTimeFormatter formatter = DateTimeFormatter.ofPattern(format);
+      rs = date.format(formatter);
+   }
+   catch(Exception ex) {
+		// no operation required
+	}
+
+   return rs;
+}
 }

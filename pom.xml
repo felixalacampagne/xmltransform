@@ -152,7 +152,7 @@
    <dependency>
       <groupId>xalan</groupId>
       <artifactId>xalan</artifactId>
-      <!-- WARNING!!!! Do NOT change to 2.7.3 as org.apache.xml.serializer.SerializationHandler is missing! -->
+      <!-- WARNING!!!!!! Do NOT change to 2.7.3 as org.apache.xml.serializer.SerializationHandler is missing! -->
       <version>2.7.2</version>
       <!-- xalan -> serializer -> xml-apis
       xml-apis contains org.w3c.dom packages which are now included in Java 17 java.xml.

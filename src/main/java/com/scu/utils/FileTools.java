@@ -78,33 +78,33 @@ public static File writeStringToFile(String aFnameS, String aToWriteS, String en
 File outfile = null;
 FileOutputStream fos=null;
 
-    try
-    {
-        if(aFnameS == null)
-        {
-            outfile = File.createTempFile("cpa", ".tmp");
-        }
-        else
-        {
-            outfile = new File(aFnameS);
-        }
+   try
+   {
+      if(aFnameS == null)
+      {
+         outfile = File.createTempFile("cpa", ".tmp");
+      }
+      else
+      {
+         outfile = new File(aFnameS);
+      }
 
-        outfile.getParentFile().mkdirs();
+      outfile.getParentFile().mkdirs();
 
-       fos = new FileOutputStream(outfile);
-       if(encoding == null)
-          fos.write(aToWriteS.getBytes());
-       else
-          fos.write(aToWriteS.getBytes(encoding));
-       fos.close();
-    }
-    catch(Exception ex)
-    {
-   	 log.info("writeStringToFile: Failed to write to file {} using encoding {}", aToWriteS, encoding, ex);
-    }
+      fos = new FileOutputStream(outfile);
+      if(encoding == null)
+         fos.write(aToWriteS.getBytes());
+      else
+         fos.write(aToWriteS.getBytes(encoding));
+      fos.close();
+   }
+   catch(Exception ex)
+   {
+      log.info("writeStringToFile: Failed to write to file {} using encoding {}", aFnameS, encoding, ex);
+   }
 
-    try { fos.close(); } catch(Exception e) {}
-    return outfile;
+   try { fos.close(); } catch(Exception e) {}
+   return outfile;
 }
 
 public static String readStringFromFile(String fname)

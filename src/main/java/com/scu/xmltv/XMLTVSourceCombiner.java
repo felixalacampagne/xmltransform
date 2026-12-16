@@ -297,21 +297,21 @@ public void combineSource(String... fieldnames)
          LocalDateTime localDateTime = instant.atZone(zoneId).toLocalDateTime();
          String formattedDateTime = localDateTime.format(formatter);
 
-         boolean logsws = false;  // log.isDebugEnabled(); always true even though log.debug outputs nothing
-         if(logsws)
+         if(log.isTraceEnabled())
          {
-            String tfindalt = resetStopWatch(this.swfindalt);
-            String tcopyf = resetStopWatch(this.swcopyfields);
-            String tadjust = resetStopWatch(this.swadjustTimes);
-            String tclean = resetStopWatch(swcleanProg);
-            String textract = resetStopWatch(swextract);
-
-            log.info("combineSource: Progress:{}% split:{} cleanProg:{} extractInfo:{} adjustTImes: {} copyfields:{} findalt:{}", pcDone,
-                  formattedSplit, tclean, textract, tadjust, tcopyf, tfindalt);
+            log.atTrace()
+                 .addArgument(pcDone)
+                 .addArgument(formattedSplit)
+                 .addArgument(() -> resetStopWatch(swcleanProg))
+                 .addArgument(() -> resetStopWatch(swextract))
+                 .addArgument(() -> resetStopWatch(this.swadjustTimes))
+                 .addArgument(() -> resetStopWatch(this.swcopyfields))
+                 .addArgument(() -> resetStopWatch(this.swfindalt))
+                 .log("combineSource: Progress:{}% split:{} cleanProg:{} extractInfo:{} adjustTImes: {} copyfields:{} findalt:{}");
          }
          else
          {
-            log.info("combineSource: Progress:{}({}%) Elapsed: split:{} total:{} Est.End:{} Duration:{}",
+            log.debug("combineSource: Progress:{}({}%) Elapsed: split:{} total:{} Est.End:{} Duration:{}",
                   String.format("%04d",i), pcDone, formattedSplit,
                   DurationFormatUtils.formatDuration(split, durationFormat), formattedDateTime, formattedEstTotalElapsed);
          }

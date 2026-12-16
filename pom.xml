@@ -54,6 +54,8 @@
                     <configuration>
                         <name>localtime</name>
                         <pattern>yyyy-MM-dd HH:mm</pattern>
+                        <!-- Explicitly set locale to silence the warning -->
+                        <locale>en_GB</locale>
                         <timeZone>Europe/Brussels</timeZone>
                     </configuration>
                 </execution>

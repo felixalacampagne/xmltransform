@@ -1,7 +1,7 @@
 package com.scu.xmltv;
 
 import java.io.File;
-//import java.util.logging.Logger;
+import java.util.Properties;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,7 +12,7 @@ import com.scu.utils.XMLTransform;
 
 public class HTMLMaker
 {
-	private Logger log = LoggerFactory.getLogger(this.getClass());
+	private final Logger log = LoggerFactory.getLogger(this.getClass());
    public final static String ARG_XMLFILE = "-xml";
    public final static String ARG_XSLTFILE = "-xsl";
    public final static String ARG_OUTDIR = "-out";
@@ -21,6 +21,7 @@ public class HTMLMaker
 
    private String mFavListFile = null;
 
+   @SuppressWarnings("unused")
    public String getFavListFile()
    {
       return mFavListFile;
@@ -46,15 +47,6 @@ public class HTMLMaker
       String inifile = null;
       String[] keys = null;
 
-      // Default format for Java logging truly sucks
-      String logfmt = System.getProperty("java.util.logging.SimpleFormatter.format");
-      if (logfmt == null)
-      {
-         // NB Seems %4 is the method name!!
-         //System.setProperty("java.util.logging.SimpleFormatter.format", "%1$tY%1$tm%1$td %1$tH%1$tM%1$tS %4$-6s %2$s %5$s%6$s%n");
-      	//System.setProperty("java.util.logging.SimpleFormatter.format", "%1$tY%1$tm%1$td %1$tH%1$tM%1$tS %4$-6s source[%2$s] %5$s%6$s%n");
-         
-      }
       Logger log = LoggerFactory.getLogger(HTMLMaker.class.getName());
       log.info("main: HTMLMaker starting - buildinfo: {}", BuildInfo.getAppTitle());
 
@@ -75,7 +67,7 @@ public class HTMLMaker
          }
          catch (Exception e)
          {
-            e.printStackTrace();
+            log.error("main: an exception occurred:", e);
          }
          log.info("main: combine ending");
          System.exit(0);
@@ -114,12 +106,18 @@ public class HTMLMaker
 
    }
 
-   public void doTransform(String xmlfile, String xsltfile, String outdir)
+   protected void doTransform(String xmlfile, String xsltfile, String outdir, String tfrmfile)
    {
-      doTransform(xmlfile, xsltfile, outdir, null);
+      doTransform(xmlfile, xsltfile, outdir, tfrmfile, null);
    }
 
-   public void doTransform(String xmlfile, String xsltfile, String outdir, String tfrmfile)
+   /**
+    * The properties are added as parameters to the XSLT using the uppercase
+    * value of the property key as the parameter name and the
+    * raw value (the toString of both key and value are used.
+    */
+   public void doTransform(String xmlfile, String xsltfile, String outdir, String tfrmfile,
+                           Properties xtraparams)
    {
       XMLTransform xmlt = new XMLTransform();
       File f = null;
@@ -133,7 +131,10 @@ public class HTMLMaker
          xmlt.clearParameters();
          xmlt.addParameter("OUTPATH", outdir + File.separator);
          xmlt.addParameter("FAVFILE", mFavListFile);
-
+         if(xtraparams != null)
+         {
+            xtraparams.forEach((k,v) -> xmlt.addParameter(k.toString().toUpperCase(), v.toString()));
+         }
          log.info("doTransform: Generating listings.");
          xmlt.transformXML(xmlfile, xsltfile, f.getAbsolutePath());
          log.info("doTransform: Done.");

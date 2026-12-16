@@ -1,23 +1,8 @@
 package com.scu.xmltv;
 
-import java.io.File;
-import java.io.Writer;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-
-import javax.xml.transform.TransformerException;
-
+import com.scu.utils.CmdArgMgr;
+import com.scu.utils.NodeUtils;
+import com.scu.utils.Utils;
 import org.apache.commons.lang3.time.DurationFormatUtils;
 import org.apache.commons.lang3.time.StopWatch;
 import org.slf4j.Logger;
@@ -27,9 +12,20 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
-import com.scu.utils.CmdArgMgr;
-import com.scu.utils.NodeUtils;
-import com.scu.utils.Utils;
+import javax.xml.transform.TransformerException;
+import java.io.File;
+import java.io.Writer;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 
 /**
@@ -135,22 +131,21 @@ String ref = null;
 String alt = null;
 String result = null;
 String filter = null;
-String [] keys = null;
+String [] keys;
 
    cmd.parseArgs(args);
    keys = cmd.getArgNames();
 
 
-   for(int i = 0; i<keys.length; i++)
-   {
-      String val = cmd.getArg(keys[i]);
-      if(ARG_REF.compareTo(keys[i]) == 0)
+   for (String key : keys) {
+      String val = cmd.getArg(key);
+      if (ARG_REF.compareTo(key) == 0)
          ref = val;
-      else if(ARG_ALT.compareTo(keys[i]) == 0)
+      else if (ARG_ALT.compareTo(key) == 0)
          alt = val;
-      else if(ARG_RESULT.compareTo(keys[i]) == 0)
+      else if (ARG_RESULT.compareTo(key) == 0)
          result = val;
-      else if(ARG_FILTER.compareTo(keys[i]) == 0)
+      else if (ARG_FILTER.compareTo(key) == 0)
          filter = val;
    }
 
@@ -298,25 +293,25 @@ public void combineSource(String... fieldnames)
          String formattedSplit = DurationFormatUtils.formatPeriod(lastSplit, split, durationFormat);
          lastSplit = split;
 
-         Instant instant = Instant.ofEpochMilli(sw.getStartTime() + estTotalElapsed);
+         Instant instant = sw.getStartInstant().plusMillis(estTotalElapsed);
          LocalDateTime localDateTime = instant.atZone(zoneId).toLocalDateTime();
          String formattedDateTime = localDateTime.format(formatter);
 
-         boolean logsws = false;  // log.isDebugEnabled(); always true even though log.debug outputs nothing
-         if(logsws)
+         if(log.isTraceEnabled())
          {
-            String tfindalt = resetStopWatch(this.swfindalt);
-            String tcopyf = resetStopWatch(this.swcopyfields);
-            String tadjust = resetStopWatch(this.swadjustTimes);
-            String tclean = resetStopWatch(swcleanProg);
-            String textract = resetStopWatch(swextract);
-
-            log.info("combineSource: Progress:{}% split:{} cleanProg:{} extractInfo:{} adjustTImes: {} copyfields:{} findalt:{}", pcDone,
-                  formattedSplit, tclean, textract, tadjust, tcopyf, tfindalt);
+            log.atTrace()
+                 .addArgument(pcDone)
+                 .addArgument(formattedSplit)
+                 .addArgument(() -> resetStopWatch(swcleanProg))
+                 .addArgument(() -> resetStopWatch(swextract))
+                 .addArgument(() -> resetStopWatch(this.swadjustTimes))
+                 .addArgument(() -> resetStopWatch(this.swcopyfields))
+                 .addArgument(() -> resetStopWatch(this.swfindalt))
+                 .log("combineSource: Progress:{}% split:{} cleanProg:{} extractInfo:{} adjustTImes: {} copyfields:{} findalt:{}");
          }
          else
          {
-            log.info("combineSource: Progress:{}({}%) Elapsed: split:{} total:{} Est.End:{} Duration:{}",
+            log.debug("combineSource: Progress:{}({}%) Elapsed: split:{} total:{} Est.End:{} Duration:{}",
                   String.format("%04d",i), pcDone, formattedSplit,
                   DurationFormatUtils.formatDuration(split, durationFormat), formattedDateTime, formattedEstTotalElapsed);
          }
@@ -351,7 +346,7 @@ protected void cleanProg(Node refProg)
 protected void filterProgrammes() throws TransformerException
 {
    Optional<Pattern> regex = getRegexFilter();
-   if(!regex.isPresent())
+   if(regex.isEmpty())
    {
       return;
    }
@@ -435,7 +430,7 @@ private Optional<String> getEpisodenum(Integer season, Integer episodenumber, In
    // I've only seen S, E, and TE so that's all I'll support for now
    // S is optional
    // If S and E are absent then return null
-   StringBuffer sb = new StringBuffer();
+   StringBuilder sb = new StringBuilder();
    if(season != null)
    {
       sb.append(season - 1);
@@ -451,7 +446,7 @@ private Optional<String> getEpisodenum(Integer season, Integer episodenumber, In
       sb.append(" . ");
    }
 
-   if(sb.length() > 0)
+   if(!sb.isEmpty())
    {
       epnum = sb.toString();
    }
@@ -603,7 +598,7 @@ private Optional<Node> findAltNode(Node refProg)
       {
          if(alttitles.size() == 1)
          {
-            altProg = alttitles.get(0);
+            altProg = alttitles.getFirst();
          }
          else if(alttitles.size() > 1)
          {
@@ -661,7 +656,7 @@ private void adjustTimes(Node refProg, Node altProg)
    // with the timer editor.
    ZonedDateTime refdt = XMLTVutils.getZDateFromXmltv(refstart);
    ZonedDateTime altdt = XMLTVutils.getZDateFromXmltv(altstart);
-   String zxmltvdt = null;
+   String zxmltvdt;
 
    // Get the earliest start time then quantize it down. Update the reference if necessary.
    if(altdt.isAfter(refdt))
@@ -703,7 +698,7 @@ private void copyFields(Node refProg, Node altProg, String[] fieldnames)
    for(String fieldname : fieldnames)
    {
       Optional<Node> optAltFld = nu.getChildByName(altProg, fieldname); // safeGetNodeByPath(altProg, fieldname);
-      if(! optAltFld.isPresent() )
+      if(optAltFld.isEmpty())
       {
          log.trace("copyFields: alternative has no field {}", fieldname);
          continue;
@@ -713,14 +708,14 @@ private void copyFields(Node refProg, Node altProg, String[] fieldnames)
       Optional<Node> optrefFld;
 //      optrefFld = nu.findNodeByPath(refProg, fieldname);
       optrefFld = nu.getChildByName(refProg, fieldname);
-      if( ! optrefFld.isPresent())
+      if(optrefFld.isEmpty())
       {
          Node newNode = altFld.cloneNode(true);  // Create a duplicate node
          refDoc.adoptNode(newNode);              // Transfer ownership of the new node into the destination document
          refProg.insertBefore(newNode, refProg.getLastChild()); // Place the node in the document. Fingers crossed putting it at the end is OK!!
          log.debug("copyFields: added field {}: {}", fieldname, newNode.getTextContent());
       }
-      else if(optrefFld.isPresent() && "desc".equals(fieldname))
+      else if("desc".equals(fieldname))
       {
          // Special handling for 'desc' as the field might be present in ref but contain more info in the alt
          Node refFld = optrefFld.get();

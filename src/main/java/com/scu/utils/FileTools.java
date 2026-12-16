@@ -4,9 +4,10 @@ import java.io.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+@SuppressWarnings("unused")
 public class FileTools
 {
-private static Logger log = LoggerFactory.getLogger(FileTools.class);
+private static final Logger log = LoggerFactory.getLogger(FileTools.class);
 
 public static void copyFile(String srcfile, String dstfile) throws IOException
 {
@@ -46,7 +47,7 @@ public static void copyFile(File srcfile, File dstfile) throws IOException
 public static void copyFile(InputStream isin, OutputStream osout) throws IOException
 {
 
-byte buffer[] = new byte[1024 * 1024];
+byte[] buffer = new byte[1024 * 1024];
 int bytesread = 0;
 
     for(bytesread = 1; bytesread > 0;)
@@ -68,6 +69,7 @@ int bytesread = 0;
  * @return - a File object for the output file which is useful when
  *           a temporary file is used.
  */
+@SuppressWarnings("UnusedReturnValue")
 public static File writeStringToFile(String aFnameS, String aToWriteS)
 {
    return writeStringToFile(aFnameS, aToWriteS, null);
@@ -78,33 +80,41 @@ public static File writeStringToFile(String aFnameS, String aToWriteS, String en
 File outfile = null;
 FileOutputStream fos=null;
 
-    try
-    {
-        if(aFnameS == null)
-        {
-            outfile = File.createTempFile("cpa", ".tmp");
-        }
-        else
-        {
-            outfile = new File(aFnameS);
-        }
+   try
+   {
+      if(aFnameS == null)
+      {
+         outfile = File.createTempFile("cpa", ".tmp");
+      }
+      else
+      {
+         outfile = new File(aFnameS);
+      }
 
-        outfile.getParentFile().mkdirs();
+      outfile.getParentFile().mkdirs();
 
-       fos = new FileOutputStream(outfile);
-       if(encoding == null)
-          fos.write(aToWriteS.getBytes());
-       else
-          fos.write(aToWriteS.getBytes(encoding));
-       fos.close();
-    }
-    catch(Exception ex)
-    {
-   	 log.info("writeStringToFile: Failed to write to file {} using encoding {}", aToWriteS, encoding, ex);
-    }
+      fos = new FileOutputStream(outfile);
+      if(encoding == null)
+         fos.write(aToWriteS.getBytes());
+      else
+         fos.write(aToWriteS.getBytes(encoding));
+      fos.close();
+   }
+   catch(Exception ex)
+   {
+      log.info("writeStringToFile: Failed to write to file {} using encoding {}", aFnameS, encoding, ex);
+   }
 
-    try { fos.close(); } catch(Exception e) {}
-    return outfile;
+   try
+   {
+      if(fos != null)
+         fos.close();
+   }
+   catch(Exception e)
+   {
+      log.trace("writeStringToFile: close exception", e);
+   }
+   return outfile;
 }
 
 public static String readStringFromFile(String fname)
@@ -147,8 +157,16 @@ byte [] bytea=null;
         log.info("readStringFromFile: Failed to read from {}", fname, e);
     }
 
-    try { fisin.close(); } catch(Exception e) {}
-    return new String("");
+   try
+   {
+      if(fisin != null)
+         fisin.close();
+   }
+   catch(Exception e)
+   {
+      log.trace("readStringFromFile: close exception", e);
+   }
+    return "";
 }
 
 /*
